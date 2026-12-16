@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.db import transaction
 
 from rest_framework import viewsets
 from .models import Task
@@ -22,6 +22,7 @@ class TaskViewSet(viewsets.ModelViewSet):
             
         return queryset
     
+    @transaction.atomic
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -31,6 +32,7 @@ class TaskViewSet(viewsets.ModelViewSet):
             "data": serializer.data
         }, status=status.HTTP_201_CREATED)
 
+    @transaction.atomic
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop('partial', False)
         instance = self.get_object()
@@ -42,6 +44,7 @@ class TaskViewSet(viewsets.ModelViewSet):
             "data": serializer.data
         }, status=status.HTTP_200_OK)
 
+    @transaction.atomic
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
         self.perform_destroy(instance)

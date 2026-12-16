@@ -1,13 +1,13 @@
 # Full-Stack Task Management App
 
-Flodo is a polished, feature-rich task management application built from the ground up with a **Flutter** frontend and a **Django REST Framework** backend. It showcases a robust, mobile-first architecture, complex relational data modeling, and a smooth, asynchronous user experience.
+A take-home task manager with a Flutter client and a Django REST Framework API. Each task can depend on one other task. Many tasks can share the same blocker.
 
 ---
 
 ## Key Features
 
 *   **Full CRUD Operations:** Create, read, update, and delete tasks with a seamless and intuitive UI.
-*   **Complex Task Dependencies:** Implement "Blocked By" relationships. A task is visually de-emphasized and non-interactive until its prerequisite tasks are completed.
+*   **Task dependencies:** Implement "Blocked By" relationships. A task is visually de-emphasized and non-interactive until its blocker is complete.
 *   **Debounced Autocomplete Search:** Efficiently search for tasks by title. A 300ms debounce is implemented to optimize API calls, and a custom widget highlights matching text.
 *   **Stateful Filtering:** Filter the task list by status (To-Do, In Progress, Done) using interactive Material 3 filter chips.
 *   **Draft Persistence:** Unsaved new task descriptions are automatically saved to local storage, preventing data loss on accidental app closure.
@@ -26,9 +26,22 @@ Flodo is a polished, feature-rich task management application built from the gro
 
 ## Getting Started
 
+### Dependency rules
+
+The API checks dependencies on POST, PUT and PATCH. Omitting `blocked_by` on PATCH preserves the existing relationship. Set it to `null` to remove the relationship. Deleting a blocker also clears the reference.
+
+- If A blocks B, finish A before marking B done. A completed task cannot become a new blocker.
+- The client may resend the existing blocker ID when it submits a full update after A finishes.
+- Reopen completed dependents before reopening their blocker.
+- Self-references, indirect cycles and links into existing loops are rejected with HTTP 400.
+
+The [serializer](backend/tasks/serializers.py) follows one parent at a time and remembers visited IDs. Checking a changed dependency takes O(depth) space and time and can make one database read per ancestor. SQLite uses immediate transactions for API writes to keep validation and saving together. This trades write concurrency for consistency on the local assignment database. Direct ORM or admin changes bypass serializer validation.
+
+Run `python manage.py test` from `backend/` for the [API tests](backend/tasks/tests.py). [GitHub Actions](https://github.com/harshnmishra01/Flodo-AI-Assignment/actions) also checks migration drift. The development settings are intended for local use.
+
 ### Prerequisites
 
-*   **Backend:** Python 3.8+
+*   **Backend:** Python 3.12+
 *   **Frontend:** Flutter SDK (Stable channel), an IDE (like VS Code or Android Studio), and a target device (Emulator, Physical Device, or Chrome for web).
 
 ### Backend Setup
@@ -47,7 +60,6 @@ python -m venv venv
 pip install -r requirements.txt
 
 # Run database migrations
-python manage.py makemigrations
 python manage.py migrate
 
 # Create a superuser for the admin panel
